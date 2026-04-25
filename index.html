@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taller Automotriz — Facturación por VIN</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">🔧</div>
+    <div>
+      <h1>Taller Automotriz — Facturación</h1>
+      <span>API: vpic.nhtsa.dot.gov · Catálogos SAT CFDI 4.0</span>
+    </div>
+  </div>
+
+  <!-- BUSCAR VIN -->
+  <div class="search-section">
+    <div class="search-label">Consulta de vehículo por VIN</div>
+    <div class="search-row">
+      <input class="vin-input" id="vinInput"
+        placeholder="Ingresa el VIN del vehículo (ej. 1HGCM82633A123456)"
+        maxlength="17">
+      <button class="btn-buscar" id="btnBuscar" onclick="buscarVehiculo()">Buscar VIN</button>
+    </div>
+    <div class="vin-examples">
+      <span class="examples-label">Ejemplos:</span>
+      <div class="vin-chip" onclick="setVin('1HGCM82633A123456')">1HGCM82633A123456</div>
+      <div class="vin-chip" onclick="setVin('1G1ZT53806F109149')">1G1ZT53806F109149</div>
+      <div class="vin-chip" onclick="setVin('JT2BF22K1W0106487')">JT2BF22K1W0106487</div>
+    </div>
+    <div class="loading" id="loadingMsg">
+      <span class="spinner"></span>Consultando API del NHTSA...
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- DATOS DEL VEHÍCULO -->
+  <div class="vehicle-card" id="vehicleCard">
+    <div class="section-title">📋 Datos del vehículo</div>
+    <div class="vehicle-grid">
+      <div class="vehicle-stat">
+        <div class="stat-label">Marca</div>
+        <div class="stat-value" id="vMarca">—</div>
+      </div>
+      <div class="vehicle-stat">
+        <div class="stat-label">Modelo</div>
+        <div class="stat-value" id="vModelo">—</div>
+      </div>
+      <div class="vehicle-stat">
+        <div class="stat-label">Año</div>
+        <div class="stat-value" id="vAnio">—</div>
+      </div>
+      <div class="vehicle-stat">
+        <div class="stat-label">Tipo</div>
+        <div class="stat-value" id="vTipo">—</div>
+      </div>
+      <div class="vehicle-stat">
+        <div class="stat-label">Motor</div>
+        <div class="stat-value" id="vMotor">—</div>
+      </div>
+      <div class="vehicle-stat">
+        <div class="stat-label">VIN</div>
+        <div class="stat-value stat-vin" id="vVin">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELECCIONAR SERVICIOS -->
+  <div class="servicios-section" id="serviciosSection">
+    <div class="section-title">🔩 Selecciona servicios / refacciones</div>
+    <div class="servicios-lista" id="serviciosLista"></div>
+    <button class="btn-buscar btn-full" onclick="generarFactura()">
+      Generar Factura →
+    </button>
+  </div>
+
+  <!-- FACTURA GENERADA -->
+  <div class="factura-section" id="facturaSection">
+    <div class="section-title">🧾 Comprobante Fiscal Digital (CFDI 4.0)</div>
+
+    <div class="factura-header">
+      <div>
+        <div class="factura-folio" id="facturaFolio">TLR-0001</div>
+        <div class="factura-fecha" id="facturaFecha">—</div>
+      </div>
+      <div class="factura-badge">✓ TIMBRADO (SIMULADO)</div>
+    </div>
+
+    <div class="factura-info-grid">
+      <div class="factura-info-block">
+        <div class="fi-label">Emisor</div>
+        <div class="fi-value">Taller Automotriz González SA de CV</div>
+        <div class="fi-rfc">RFC: TAG010101ABC</div>
+      </div>
+      <div class="factura-info-block">
+        <div class="fi-label">Receptor</div>
+        <div class="fi-value">Cliente General</div>
+        <div class="fi-rfc">RFC: XAXX010101000</div>
+      </div>
+      <div class="factura-info-block">
+        <div class="fi-label">Vehículo</div>
+        <div class="fi-value" id="facturaVehiculo">—</div>
+      </div>
+      <div class="factura-info-block">
+        <div class="fi-label">Forma de pago</div>
+        <div class="fi-value">03 — Transferencia electrónica</div>
+      </div>
+      <div class="factura-info-block">
+        <div class="fi-label">Uso CFDI</div>
+        <div class="fi-value">G03 — Gastos en general</div>
+      </div>
+      <div class="factura-info-block">
+        <div class="fi-label">Método de pago</div>
+        <div class="fi-value">PUE — Pago en una sola exhibición</div>
+      </div>
+    </div>
+
+    <table class="factura-tabla">
+      <thead>
+        <tr>
+          <th>Clave SAT</th>
+          <th>Descripción</th>
+          <th>Cant.</th>
+          <th>Unidad</th>
+          <th class="td-right">P. Unit.</th>
+          <th class="td-right">IVA 16%</th>
+          <th class="td-right">Total</th>
+        </tr>
+      </thead>
+      <tbody id="facturaItems"></tbody>
+    </table>
+
+    <div class="factura-totales">
+      <div class="total-row"><span>Subtotal</span><span id="tSubtotal">$0.00</span></div>
+      <div class="total-row"><span>IVA (16%)</span><span id="tIva">$0.00</span></div>
+      <div class="total-row final"><span>TOTAL MXN</span><span id="tTotal">$0.00</span></div>
+    </div>
+
+    <button class="btn-generar" onclick="nuevaFactura()">⟵ Nueva Factura</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
